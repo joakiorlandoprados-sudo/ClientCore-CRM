@@ -21,13 +21,6 @@ export const authRepository = {
     });
   },
 
-  updateUserPassword(userId: string, passwordHash: string) {
-    return prisma.user.update({
-      where: { id: userId },
-      data: { passwordHash }
-    });
-  },
-
   createRefreshToken(userId: string, tokenHash: string, expiresAt: Date) {
     return prisma.refreshToken.create({
       data: { userId, tokenHash, expiresAt }
