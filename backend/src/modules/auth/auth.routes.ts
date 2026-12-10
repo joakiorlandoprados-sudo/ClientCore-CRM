@@ -10,3 +10,5 @@ authRouter.post("/login", asyncHandler(authController.login));
 authRouter.post("/refresh", asyncHandler(authController.refresh));
 authRouter.post("/logout", asyncHandler(authController.logout));
 authRouter.post("/logout-all", authenticate, asyncHandler(authController.logoutAll));
+authRouter.post("/forgot-password", asyncHandler(authController.forgotPassword));
+authRouter.post("/reset-password", asyncHandler(authController.resetPassword));

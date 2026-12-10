@@ -9,6 +9,15 @@ interface LoginRequest {
   password: string;
 }
 
+interface ForgotPasswordRequest {
+  email: string;
+}
+
+interface ResetPasswordRequest {
+  token: string;
+  password: string;
+}
+
 const ACCESS_KEY = "clientcore.accessToken";
 const REFRESH_KEY = "clientcore.refreshToken";
 const USER_KEY = "clientcore.user";
@@ -30,6 +39,14 @@ export class AuthService {
     return this.api
       .post<AuthPayload, { refreshToken: string }>("/auth/refresh", { refreshToken: refreshToken ?? "" })
       .pipe(tap((payload) => this.persist(payload)));
+  }
+
+  forgotPassword(request: ForgotPasswordRequest): Observable<{ message: string }> {
+    return this.api.post<{ message: string }, ForgotPasswordRequest>("/auth/forgot-password", request);
+  }
+
+  resetPassword(request: ResetPasswordRequest): Observable<{ user: User }> {
+    return this.api.post<{ user: User }, ResetPasswordRequest>("/auth/reset-password", request);
   }
 
   logout(): void {

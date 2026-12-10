@@ -1,6 +1,8 @@
 import "reflect-metadata";
 import cors from "cors";
 import express from "express";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import { env } from "./config/env";
 import { authenticate } from "./middlewares/authenticate";
 import { errorHandler } from "./middlewares/error-handler";
@@ -16,16 +18,62 @@ import { dashboardRouter } from "./modules/dashboard/dashboard.routes";
 
 export const app = express();
 
+// Security middleware
+app.use(helmet());
 app.use(
   cors({
     origin: env.corsOrigin,
     credentials: true
   })
 );
+
+// Rate limiting for auth endpoints (more strict)
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // limit each IP to 100 requests per windowMs
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, data: null, message: "Too many requests from this IP, please try again later." }
+});
+
+// General rate limiting
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 1000, // limit each IP to 1000 requests per windowMs
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, data: null, message: "Too many requests, please try again later." }
+);
+
 app.use(express.json({ limit: "1mb" }));
 
-app.get("/api/health", (_req, res) => {
-  res.json({ success: true, data: { status: "ok" } });
+// Apply rate limiting
+app.use("/api/auth", authLimiter);
+app.use(generalLimiter);
+
+app.get("/api/health", async (_req, res) => {
+  try {
+    // Check database connection
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({
+      success: true,
+      data: {
+        status: "ok",
+        timestamp: new Date().toISOString(),
+        services: {
+          database: "connected",
+          api: "running"
+        }
+      }
+    });
+  } catch (error) {
+    res.status(503).json({
+      success: false,
+      data: null,
+      message: "Service unavailable",
+      details: { error: error.message }
+    });
+  }
 });
 
 app.use("/api/auth", authRouter);
